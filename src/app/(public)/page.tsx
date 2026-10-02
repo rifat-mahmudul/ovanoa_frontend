@@ -1,3 +1,9 @@
+import Categories from "@/features/home/categories/categories";
+
 export default function Home() {
-  return <div className="container mt-5 space-y-8"></div>;
+  return (
+    <div className="container mt-5 space-y-8">
+      <Categories />
+    </div>
+  );
 }
