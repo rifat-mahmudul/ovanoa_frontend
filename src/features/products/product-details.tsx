@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import React from "react";
 import ProductGallery from "./product-gallery";
+import Link from "next/link";
 
 const ProductDetails = () => {
   const colors = [
@@ -92,12 +93,14 @@ const ProductDetails = () => {
             </div>
 
             {/* Shop Link */}
-            <div className="flex items-center gap-3 mb-4">
-              <div className="bg-blue-50 p-2 rounded-lg text-primary">
-                <Store size={20} />
+            <Link href={`/product/qasdfadf2213afd3r53/shop-details/adfad32432asdf455`}>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="bg-blue-50 p-2 rounded-lg text-primary">
+                  <Store size={20} />
+                </div>
+                <span className="text-gray-600 font-medium">See Shop</span>
               </div>
-              <span className="text-gray-600 font-medium">See Shop</span>
-            </div>
+            </Link>
 
             {/* Brand Tag */}
             <div className="bg-blue-50 text-primary text-sm font-bold px-3 py-1 rounded-md w-fit mb-6">

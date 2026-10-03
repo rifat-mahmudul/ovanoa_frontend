@@ -144,7 +144,7 @@ const AllCategories = () => {
                   <div key={i} className="flex flex-col items-center">
                     <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center p-3">
                       <Image
-                        src="/placeholder_product.png"
+                        src="/placeholder.png"
                         alt="Product"
                         width={120}
                         height={120}
@@ -185,7 +185,7 @@ const ProductCard = () => (
   <div className="flex flex-col items-center group cursor-pointer">
     <div className="w-full bg-gray-100 p-2 rounded-lg flex items-center justify-center border border-transparent group-hover:border-blue-100 group-hover:shadow-md transition-all">
       <Image
-        src="/placeholder_product.png"
+        src="/placeholder.png"
         alt="Product"
         width={1000}
         height={1000}

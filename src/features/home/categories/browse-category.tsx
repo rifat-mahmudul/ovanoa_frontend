@@ -7,18 +7,18 @@ import Image from "next/image";
 import React from "react";
 
 const categories = [
-  { id: 1, name: "All T-Shirt", image: "/placeholder_product.png" },
-  { id: 2, name: "Hoodies", image: "/placeholder_product.png" },
-  { id: 3, name: "Polo Shirts", image: "/placeholder_product.png" },
-  { id: 4, name: "Sweatshirts", image: "/placeholder_product.png" },
-  { id: 5, name: "Jackets", image: "/placeholder_product.png" },
-  { id: 6, name: "Tanks", image: "/placeholder_product.png" },
-  { id: 7, name: "Accessories", image: "/placeholder_product.png" },
-  { id: 8, name: "Sports Wear", image: "/placeholder_product.png" },
-  { id: 9, name: "Casual", image: "/placeholder_product.png" },
-  { id: 10, name: "Formal", image: "/placeholder_product.png" },
-  { id: 11, name: "Summer", image: "/placeholder_product.png" },
-  { id: 12, name: "Winter", image: "/placeholder_product.png" },
+  { id: 1, name: "All T-Shirt", image: "/placeholder.png" },
+  { id: 2, name: "Hoodies", image: "/placeholder.png" },
+  { id: 3, name: "Polo Shirts", image: "/placeholder.png" },
+  { id: 4, name: "Sweatshirts", image: "/placeholder.png" },
+  { id: 5, name: "Jackets", image: "/placeholder.png" },
+  { id: 6, name: "Tanks", image: "/placeholder.png" },
+  { id: 7, name: "Accessories", image: "/placeholder.png" },
+  { id: 8, name: "Sports Wear", image: "/placeholder.png" },
+  { id: 9, name: "Casual", image: "/placeholder.png" },
+  { id: 10, name: "Formal", image: "/placeholder.png" },
+  { id: 11, name: "Summer", image: "/placeholder.png" },
+  { id: 12, name: "Winter", image: "/placeholder.png" },
 ];
 
 const BrowseCategory = () => {
