@@ -7,6 +7,7 @@ import {
   Store,
 } from "lucide-react";
 import React from "react";
+import ProductGallery from "./product-gallery";
 
 const ProductDetails = () => {
   const colors = [
@@ -20,7 +21,9 @@ const ProductDetails = () => {
   return (
     <div className="bg-white p-6 rounded-xl">
       <div className="flex flex-col lg:flex-row w-full gap-8">
-        <div className="border border-red-600 flex-1 p-5"></div>
+        <div className="flex-1">
+          <ProductGallery />
+        </div>
 
         <div className="lg:w-[35%]">
           <div>
