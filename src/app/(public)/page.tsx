@@ -4,6 +4,7 @@ import BestPrice from "@/features/home/best-price";
 import BrowseCategory from "@/features/home/categories/browse-category";
 import Categories from "@/features/home/categories/categories";
 import HomeAds from "@/features/home/home-ads";
+import SingleAds from "@/features/home/single-ads";
 
 export default function Home() {
   return (
@@ -14,6 +15,7 @@ export default function Home() {
       <BestDeals />
       <HomeAds />
       <BestPrice />
+      <SingleAds />
     </div>
   );
 }
