@@ -2,6 +2,7 @@ import BannerAds from "@/features/home/banner-ads";
 import BestDeals from "@/features/home/best-deals";
 import BrowseCategory from "@/features/home/categories/browse-category";
 import Categories from "@/features/home/categories/categories";
+import HomeAds from "@/features/home/home-ads";
 
 export default function Home() {
   return (
@@ -10,6 +11,7 @@ export default function Home() {
       <BannerAds />
       <BrowseCategory />
       <BestDeals />
+      <HomeAds />
     </div>
   );
 }
