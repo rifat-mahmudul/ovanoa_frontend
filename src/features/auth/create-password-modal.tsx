@@ -2,10 +2,14 @@
 
 import * as React from "react";
 import { useState } from "react";
+
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+
 import * as z from "zod";
 import { Eye, EyeOff } from "lucide-react";
+import axios from "axios";
+import { toast } from "sonner";
 
 import {
   Dialog,
@@ -14,6 +18,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+
 import {
   FieldSet,
   FieldGroup,
@@ -21,14 +26,18 @@ import {
   FieldLabel,
   FieldError,
 } from "@/components/ui/field";
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+
+import { useSetPasswordMutation } from "./auth.mutation";
 
 const createPasswordSchema = z
   .object({
     password: z
       .string()
       .min(6, { message: "Password must be at least 6 characters long." }),
+
     confirmPassword: z
       .string()
       .min(1, { message: "Please retype your password." }),
@@ -44,6 +53,7 @@ interface CreatePasswordModalProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
+  email: string;
   onSuccess?: () => void;
 }
 
@@ -51,16 +61,15 @@ export function CreatePasswordModal({
   open,
   onOpenChange,
   trigger,
+  email,
   onSuccess,
 }: CreatePasswordModalProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<CreatePasswordValues>({
+  const setPasswordMutation = useSetPasswordMutation();
+
+  const { control, handleSubmit } = useForm<CreatePasswordValues>({
     resolver: zodResolver(createPasswordSchema),
     defaultValues: {
       password: "",
@@ -69,32 +78,55 @@ export function CreatePasswordModal({
   });
 
   function onSubmit(values: CreatePasswordValues) {
-    console.log("Password created:", values);
-    onSuccess?.();
+    setPasswordMutation.mutate(
+      {
+        email,
+        password: values.password,
+      },
+      {
+        onSuccess: (data) => {
+          toast.success(data.message);
+          onSuccess?.();
+        },
+
+        onError: (error) => {
+          if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.message;
+
+            toast.error(
+              typeof message === "string"
+                ? message
+                : "Something went wrong. Please try again.",
+            );
+
+            return;
+          }
+
+          toast.error("Something went wrong. Please try again.");
+        },
+      },
+    );
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
 
-      {/* Responsive & enlarged for laptop/desktop */}
       <DialogContent className="w-[94vw] sm:max-w-[540px] md:max-w-[580px] lg:max-w-[620px] rounded-2xl p-6 sm:p-8 md:p-10 bg-background border shadow-2xl">
-        {/* Header Section */}
         <DialogHeader className="pt-1 pb-1 space-y-3">
           <DialogTitle className="text-center text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-tight text-foreground">
             Create Password
           </DialogTitle>
+
           <p className="text-center text-sm md:text-base text-muted-foreground max-w-sm sm:max-w-md mx-auto leading-relaxed">
             Set a strong password for your account. It must be at least 6
             characters long.
           </p>
         </DialogHeader>
 
-        {/* Form using shadcn Field primitives */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-3">
           <FieldSet>
             <FieldGroup className="space-y-4 md:space-y-5">
-              {/* Create Password Field */}
               <Controller
                 control={control}
                 name="password"
@@ -109,6 +141,7 @@ export function CreatePasswordModal({
                     >
                       Create Password
                     </FieldLabel>
+
                     <div className="relative">
                       <Input
                         id="new-password"
@@ -118,6 +151,7 @@ export function CreatePasswordModal({
                         placeholder="Enter your password"
                         className="h-12 md:h-13 rounded-lg border-input pl-4 pr-11 text-sm md:text-base placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary"
                       />
+
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
@@ -133,6 +167,7 @@ export function CreatePasswordModal({
                         )}
                       </button>
                     </div>
+
                     {fieldState.error && (
                       <FieldError className="text-xs md:text-sm text-destructive">
                         {fieldState.error.message}
@@ -142,7 +177,6 @@ export function CreatePasswordModal({
                 )}
               />
 
-              {/* Confirm New Password Field */}
               <Controller
                 control={control}
                 name="confirmPassword"
@@ -157,6 +191,7 @@ export function CreatePasswordModal({
                     >
                       Confirm New Password
                     </FieldLabel>
+
                     <div className="relative">
                       <Input
                         id="confirm-password"
@@ -166,6 +201,7 @@ export function CreatePasswordModal({
                         placeholder="Retype your password"
                         className="h-12 md:h-13 rounded-lg border-input pl-4 pr-11 text-sm md:text-base placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary"
                       />
+
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword((prev) => !prev)}
@@ -183,6 +219,7 @@ export function CreatePasswordModal({
                         )}
                       </button>
                     </div>
+
                     {fieldState.error && (
                       <FieldError className="text-xs md:text-sm text-destructive">
                         {fieldState.error.message}
@@ -192,12 +229,14 @@ export function CreatePasswordModal({
                 )}
               />
 
-              {/* Save & Continue Submit Button */}
               <Button
                 type="submit"
-                className="w-full h-12 md:h-13 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base flex items-center justify-center shadow-none transition-colors cursor-pointer"
+                disabled={setPasswordMutation.isPending}
+                className="w-full h-12 md:h-13 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base flex items-center justify-center shadow-none transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
-                Save & Continue
+                {setPasswordMutation.isPending
+                  ? "Saving..."
+                  : "Save & Continue"}
               </Button>
             </FieldGroup>
           </FieldSet>
