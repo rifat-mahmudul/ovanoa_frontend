@@ -7,6 +7,12 @@ export const useSignupMutation = () => {
   });
 };
 
+export const useForgetPasswordMutation = () => {
+  return useMutation({
+    mutationFn: (email: string) => signup(email),
+  });
+};
+
 export const useVerifySignupMutation = () => {
   return useMutation({
     mutationFn: ({ email, otp }: { email: string; otp: string }) =>

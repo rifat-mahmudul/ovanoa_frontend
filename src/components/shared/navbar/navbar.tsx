@@ -10,10 +10,11 @@ import { SingUpModal } from "@/features/auth/sign-up-modal";
 import { OtpModal } from "@/features/auth/otp-modal";
 import { CreatePasswordModal } from "@/features/auth/create-password-modal";
 import { SetCountryModal } from "@/features/auth/set-country-modal";
+import { ForgetPasswordModal } from "@/features/auth/forget-password";
 
 const Navbar = () => {
   const [activeModal, setActiveModal] = useState<
-    "signin" | "signup" | "otp" | "password" | "country" | null
+    "signin" | "signup" | "forget" | "otp" | "password" | "country" | null
   >(null);
 
   const [signupEmail, setSignupEmail] = useState("");
@@ -34,6 +35,11 @@ const Navbar = () => {
   const handleSignupComplete = () => {
     setSignupEmail("");
     setActiveModal(null);
+  };
+
+  const handleForgetPasswordSuccess = (email: string) => {
+    setSignupEmail(email);
+    setActiveModal("otp");
   };
 
   return (
@@ -86,7 +92,7 @@ const Navbar = () => {
         open={activeModal === "signin"}
         onOpenChange={(open) => !open && setActiveModal(null)}
         onCreateAccountClick={() => setActiveModal("signup")}
-        onForgotPasswordClick={() => setActiveModal("otp")}
+        onForgotPasswordClick={() => setActiveModal("forget")}
       />
 
       <SingUpModal
@@ -94,6 +100,13 @@ const Navbar = () => {
         onOpenChange={(open) => !open && setActiveModal(null)}
         onLoginClick={() => setActiveModal("signin")}
         onSuccess={handleSignupSuccess}
+      />
+
+      <ForgetPasswordModal
+        open={activeModal === "forget"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+        onLoginClick={() => setActiveModal("signin")}
+        onSuccess={handleForgetPasswordSuccess}
       />
 
       <OtpModal
