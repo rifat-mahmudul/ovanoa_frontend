@@ -1,9 +1,16 @@
 "use client";
 
 import * as React from "react";
+
 import { useForm, Controller } from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
+
 import * as z from "zod";
+
+import axios from "axios";
+
+import { toast } from "sonner";
 
 import {
   Dialog,
@@ -12,6 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+
 import {
   FieldSet,
   FieldGroup,
@@ -19,15 +27,22 @@ import {
   FieldLabel,
   FieldError,
 } from "@/components/ui/field";
+
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+
 import { Button } from "@/components/ui/button";
 
+import { useVerifySignupMutation } from "./auth.mutation";
+
 const otpSchema = z.object({
-  pin: z.string().length(6, { message: "Your OTP must be 6 digits." }),
+  pin: z
+    .string()
+    .length(6, { message: "Your OTP must be 6 digits." })
+    .regex(/^\d+$/, { message: "OTP must contain only digits." }),
 });
 
 type OtpValues = z.infer<typeof otpSchema>;
@@ -36,20 +51,22 @@ interface OtpModalProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
+  email: string;
   onResendOtp?: () => void;
+  onSuccess?: () => void;
 }
 
 export function OtpModal({
   open,
   onOpenChange,
   trigger,
+  email,
   onResendOtp,
+  onSuccess,
 }: OtpModalProps) {
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<OtpValues>({
+  const verifySignupMutation = useVerifySignupMutation();
+
+  const { control, handleSubmit } = useForm<OtpValues>({
     resolver: zodResolver(otpSchema),
     defaultValues: {
       pin: "",
@@ -57,27 +74,51 @@ export function OtpModal({
   });
 
   function onSubmit(values: OtpValues) {
-    console.log("OTP Submitted:", values);
+    verifySignupMutation.mutate(
+      {
+        email,
+        otp: values.pin,
+      },
+      {
+        onSuccess: (data) => {
+          toast.success(data.message);
+          onSuccess?.();
+        },
+
+        onError: (error) => {
+          if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.message;
+
+            toast.error(
+              typeof message === "string"
+                ? message
+                : "Invalid or expired OTP. Please try again.",
+            );
+
+            return;
+          }
+
+          toast.error("Something went wrong. Please try again.");
+        },
+      },
+    );
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
 
-      {/* Matching responsive sizing and spacious desktop/laptop width */}
       <DialogContent className="w-[94vw] sm:max-w-[540px] md:max-w-[580px] lg:max-w-[620px] rounded-2xl p-6 sm:p-8 md:p-10 bg-background border shadow-2xl">
-        {/* Header Section */}
         <DialogHeader className="pt-1 pb-1 space-y-3">
           <DialogTitle className="text-center text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-tight text-foreground">
             OTP Verification
           </DialogTitle>
+
           <p className="text-center text-sm md:text-base text-muted-foreground max-w-sm sm:max-w-md mx-auto leading-relaxed">
-            Please enter the 6-digit code sent to your email or phone number to
-            continue.
+            Please enter the 6-digit code sent to your email to continue.
           </p>
         </DialogHeader>
 
-        {/* OTP Form using composable Field primitives */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-3">
           <FieldSet>
             <FieldGroup className="space-y-4 md:space-y-5">
@@ -96,7 +137,6 @@ export function OtpModal({
                       Enter code
                     </FieldLabel>
 
-                    {/* 6-box OTP slots */}
                     <div className="flex flex-col items-end gap-2 w-full max-w-[340px] sm:max-w-[390px] md:max-w-[420px]">
                       <InputOTP
                         id="otp-pin"
@@ -117,7 +157,6 @@ export function OtpModal({
                         </InputOTPGroup>
                       </InputOTP>
 
-                      {/* Resend OTP Link aligned right under the slots */}
                       <button
                         type="button"
                         onClick={onResendOtp}
@@ -136,12 +175,14 @@ export function OtpModal({
                 )}
               />
 
-              {/* Verify Account Submit Button */}
               <Button
                 type="submit"
-                className="w-full h-12 md:h-13 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base flex items-center justify-center shadow-none transition-colors cursor-pointer"
+                disabled={verifySignupMutation.isPending}
+                className="w-full h-12 md:h-13 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base flex items-center justify-center shadow-none transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
-                Verify Account
+                {verifySignupMutation.isPending
+                  ? "Verifying..."
+                  : "Verify Account"}
               </Button>
             </FieldGroup>
           </FieldSet>

@@ -5,6 +5,9 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { UserPlus } from "lucide-react";
+import axios from "axios";
+import { toast } from "sonner";
+
 import {
   Dialog,
   DialogContent,
@@ -12,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+
 import {
   FieldSet,
   FieldGroup,
@@ -19,6 +23,7 @@ import {
   FieldLabel,
   FieldError,
 } from "@/components/ui/field";
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useSignupMutation } from "./auth.mutation";
@@ -49,24 +54,37 @@ export function SingUpModal({
 }: AuthModalProps) {
   const signupMutation = useSignupMutation();
 
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<FormValues>({
+  const { control, handleSubmit } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: "",
     },
   });
 
-  function onSubmit(values: FormValues) {
+  const onSubmit = (values: FormValues) => {
     signupMutation.mutate(values.email, {
-      onSuccess: () => {
+      onSuccess: (data) => {
+        toast.success(data.message);
         onSuccess?.(values.email);
       },
+
+      onError: (error) => {
+        if (axios.isAxiosError(error)) {
+          const message = error.response?.data?.message;
+
+          toast.error(
+            typeof message === "string"
+              ? message
+              : "Something went wrong. Please try again.",
+          );
+
+          return;
+        }
+
+        toast.error("Something went wrong. Please try again.");
+      },
     });
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -109,17 +127,6 @@ export function SingUpModal({
                       <FieldError className="text-xs md:text-sm text-destructive">
                         {fieldState.error.message}
                       </FieldError>
-                    )}
-
-                    {signupMutation.isError && (
-                      <p className="text-sm text-destructive">
-                        {(
-                          signupMutation.error as Error & {
-                            response?: { data?: { message?: string } };
-                          }
-                        ).response?.data?.message ||
-                          "Something went wrong. Please try again."}
-                      </p>
                     )}
                   </Field>
                 )}
