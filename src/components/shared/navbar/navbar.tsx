@@ -1,4 +1,5 @@
 "use client";
+
 import Image from "next/image";
 import { MessageCircle, ShoppingCart, User } from "lucide-react";
 import Link from "next/link";
@@ -7,20 +8,42 @@ import { useState } from "react";
 import { SigninModal } from "@/features/auth/sign-in-modal";
 import { SingUpModal } from "@/features/auth/sign-up-modal";
 import { OtpModal } from "@/features/auth/otp-modal";
+import { CreatePasswordModal } from "@/features/auth/create-password-modal";
+import { SetCountryModal } from "@/features/auth/set-country-modal";
 
 const Navbar = () => {
   const [activeModal, setActiveModal] = useState<
-    "signin" | "signup" | "otp" | null
+    "signin" | "signup" | "otp" | "password" | "country" | null
   >(null);
+
+  const [signupEmail, setSignupEmail] = useState("");
+
+  const handleSignupSuccess = (email: string) => {
+    setSignupEmail(email);
+    setActiveModal("otp");
+  };
+
+  const handleOtpSuccess = () => {
+    setActiveModal("password");
+  };
+
+  const handlePasswordSuccess = () => {
+    setActiveModal("country");
+  };
+
+  const handleSignupComplete = () => {
+    setSignupEmail("");
+    setActiveModal(null);
+  };
 
   return (
     <div>
       <div className="py-5 container">
         <div className="flex items-center justify-between">
-          <Link href={`/`}>
+          <Link href="/">
             <div>
               <Image
-                src={`/logo.png`}
+                src="/logo.png"
                 alt="logo.png"
                 width={1000}
                 height={1000}
@@ -53,12 +76,10 @@ const Navbar = () => {
         </div>
       </div>
 
-      <div className="w-full h-1 border-t border-[##F9FAFB]"></div>
+      <div className="w-full h-1 border-t border-[#F9FAFB]" />
 
       <div className="lg:hidden container mt-5">
-        <div>
-          <Searchbar />
-        </div>
+        <Searchbar />
       </div>
 
       <SigninModal
@@ -72,12 +93,28 @@ const Navbar = () => {
         open={activeModal === "signup"}
         onOpenChange={(open) => !open && setActiveModal(null)}
         onLoginClick={() => setActiveModal("signin")}
+        onSuccess={handleSignupSuccess}
       />
 
       <OtpModal
         open={activeModal === "otp"}
         onOpenChange={(open) => !open && setActiveModal(null)}
-        onResendOtp={() => setActiveModal("otp")}
+        email={signupEmail}
+        onSuccess={handleOtpSuccess}
+      />
+
+      <CreatePasswordModal
+        open={activeModal === "password"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+        email={signupEmail}
+        onSuccess={handlePasswordSuccess}
+      />
+
+      <SetCountryModal
+        open={activeModal === "country"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+        email={signupEmail}
+        onSuccess={handleSignupComplete}
       />
     </div>
   );
