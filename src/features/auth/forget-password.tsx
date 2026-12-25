@@ -4,8 +4,7 @@ import * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { UserPlus } from "lucide-react";
-import axios from "axios";
+import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -13,9 +12,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-
 import {
   FieldSet,
   FieldGroup,
@@ -23,24 +20,20 @@ import {
   FieldLabel,
   FieldError,
 } from "@/components/ui/field";
-
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useForgetPasswordMutation, useSignupMutation } from "./auth.mutation";
+import { getErrorMessage } from "@/lib/axios";
+import { useForgetPasswordMutation } from "./auth.mutation";
 
 const formSchema = z.object({
-  email: z
-    .string()
-    .min(1, { message: "Please enter your email" })
-    .email({ message: "Please enter a valid email address" }),
+  email: z.string().email({ message: "Please enter a valid email address" }),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-interface AuthModalProps {
+interface ForgetPasswordModalProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  trigger?: React.ReactNode;
   onLoginClick?: () => void;
   onSuccess?: (email: string) => void;
 }
@@ -48,58 +41,43 @@ interface AuthModalProps {
 export function ForgetPasswordModal({
   open,
   onOpenChange,
-  trigger,
   onLoginClick,
   onSuccess,
-}: AuthModalProps) {
+}: ForgetPasswordModalProps) {
   const forgetMutation = useForgetPasswordMutation();
 
   const { control, handleSubmit } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "",
-    },
+    defaultValues: { email: "" },
   });
 
   const onSubmit = (values: FormValues) => {
     forgetMutation.mutate(values.email, {
       onSuccess: (data) => {
-        toast.success(data.message);
+        toast.success(data.message || "OTP sent to your email");
         onSuccess?.(values.email);
       },
-
       onError: (error) => {
-        if (axios.isAxiosError(error)) {
-          const message = error.response?.data?.message;
-
-          toast.error(
-            typeof message === "string"
-              ? message
-              : "Something went wrong. Please try again.",
-          );
-
-          return;
-        }
-
-        toast.error("Something went wrong. Please try again.");
+        toast.error(getErrorMessage(error));
       },
     });
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
-
-      <DialogContent className="w-[94vw] sm:max-w-[540px] md:max-w-[580px] lg:max-w-[620px] rounded-2xl p-6 sm:p-8 md:p-10 bg-background border shadow-2xl">
+      <DialogContent className="w-[94vw] sm:max-w-[540px] rounded-2xl p-6 sm:p-8 md:p-10 bg-background border shadow-2xl">
         <DialogHeader className="pt-1 pb-1">
-          <DialogTitle className="text-center text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-tight text-foreground">
-            Forget Password
+          <DialogTitle className="text-center text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+            Forgot Password
           </DialogTitle>
+          <p className="text-center text-sm text-muted-foreground">
+            Enter your account email and we&apos;ll send a 6-digit verification code.
+          </p>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
           <FieldSet>
-            <FieldGroup className="space-y-4 md:space-y-5">
+            <FieldGroup className="space-y-4">
               <Controller
                 control={control}
                 name="email"
@@ -108,23 +86,19 @@ export function ForgetPasswordModal({
                     data-invalid={fieldState.invalid ? true : undefined}
                     className="space-y-2"
                   >
-                    <FieldLabel
-                      htmlFor="identifier"
-                      className="text-sm md:text-base font-medium text-foreground/90"
-                    >
+                    <FieldLabel htmlFor="forgot-email" className="text-sm font-medium">
                       Email
                     </FieldLabel>
-
                     <Input
-                      id="identifier"
+                      id="forgot-email"
+                      type="email"
                       {...field}
                       aria-invalid={fieldState.invalid}
                       placeholder="Enter your email"
-                      className="h-12 md:h-13 rounded-lg border-input px-4 text-sm md:text-base placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary"
+                      className="h-12 rounded-lg px-4 text-sm md:text-base"
                     />
-
                     {fieldState.error && (
-                      <FieldError className="text-xs md:text-sm text-destructive">
+                      <FieldError className="text-xs text-destructive">
                         {fieldState.error.message}
                       </FieldError>
                     )}
@@ -135,17 +109,25 @@ export function ForgetPasswordModal({
               <Button
                 type="submit"
                 disabled={forgetMutation.isPending}
-                className="w-full h-12 md:h-13 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base flex items-center justify-center gap-2 shadow-none transition-colors cursor-pointer disabled:cursor-not-allowed"
+                className="w-full h-12 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base flex items-center justify-center gap-2 cursor-pointer"
               >
-                <UserPlus className="h-4 w-4 stroke-[2.2]" />
-
-                <span>
-                  {forgetMutation.isPending ? "Sending..." : "Submit"}
-                </span>
+                <KeyRound className="h-4 w-4" />
+                <span>{forgetMutation.isPending ? "Sending..." : "Send OTP"}</span>
               </Button>
             </FieldGroup>
           </FieldSet>
         </form>
+
+        <div className="text-center text-sm text-muted-foreground">
+          Remembered your password?{" "}
+          <button
+            type="button"
+            onClick={onLoginClick}
+            className="font-semibold text-foreground hover:underline cursor-pointer"
+          >
+            Log In
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   );

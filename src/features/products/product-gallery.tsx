@@ -18,19 +18,7 @@ export type MediaItem = {
   poster?: string;
 };
 
-const SAMPLE_MEDIA: MediaItem[] = [
-  { id: 1, type: "image", src: "/01.png", alt: "Main view" },
-  { id: 2, type: "image", src: "/02.png", alt: "Detail 1" },
-  { id: 3, type: "image", src: "/03.png", alt: "Detail 2" },
-  { id: 4, type: "image", src: "/04.png", alt: "Detail 3" },
-  {
-    id: 5,
-    type: "video",
-    src: "/sample-video.mp4",
-    alt: "Product video showcase",
-  },
-  { id: 6, type: "image", src: "/01.png", alt: "Extra thumbnail" },
-];
+const SAMPLE_MEDIA: MediaItem[] = [];
 
 interface MediaGalleryProps {
   items?: MediaItem[];
@@ -42,7 +30,15 @@ export default function ProductGallery({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const thumbsContainerRef = useRef<HTMLDivElement>(null);
 
-  const activeMedia = items[selectedIndex];
+  if (!items || items.length === 0) {
+    return (
+      <div className="flex items-center justify-center w-full aspect-[4/3] rounded-3xl bg-blue-50 text-primary/60 font-medium text-sm">
+        No product media available
+      </div>
+    );
+  }
+
+  const activeMedia = items[selectedIndex] || items[0];
 
   const handlePrev = () => {
     setSelectedIndex((prev) => (prev === 0 ? items.length - 1 : prev - 1));

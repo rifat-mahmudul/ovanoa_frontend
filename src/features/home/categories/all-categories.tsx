@@ -1,201 +1,163 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
+
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Star,
-  Home,
-  Trophy,
-  Utensils,
-  Sprout,
-  Wind,
-  Package,
-  ChevronRight,
-} from "lucide-react";
+import Link from "next/link";
 import Image from "next/image";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, LayoutGrid, Loader2 } from "lucide-react";
+import { api } from "@/lib/axios";
+import { formatCurrency } from "@/lib/utils";
+import type { ApiResponse, Category, Product } from "@/types";
 
-const CATEGORIES_DATA = [
-  { id: "all", label: "All Categories", icon: <Star size={18} /> },
-  { id: "home", label: "Home & Kitchen", icon: <Home size={18} /> },
-  { id: "sports", label: "Sports & Field", icon: <Trophy size={18} /> },
-  { id: "food", label: "Personal Food", icon: <Utensils size={18} /> },
-  { id: "plants", label: "Plants", icon: <Sprout size={18} /> },
-  { id: "shake", label: "Shake/Trim", icon: <Wind size={18} /> },
-  { id: "bulk", label: "Bulk Trim", icon: <Package size={18} /> },
-];
+interface AllCategoriesProps {
+  categories: Category[];
+  onClose?: () => void;
+}
 
-const AllCategories = () => {
-  const [activeCategory, setActiveCategory] = useState("all");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const AllCategories = ({ categories, onClose }: AllCategoriesProps) => {
+  const [activeId, setActiveId] = useState<string>("all");
 
-  const handleCategorySelect = (catId: any) => {
-    setActiveCategory(catId);
-    setMobileMenuOpen(false);
-  };
+  const { data: products = [], isLoading } = useQuery({
+    queryKey: ["mega-menu-products", activeId],
+    queryFn: async () => {
+      const url =
+        activeId === "all"
+          ? "/product?limit=12"
+          : `/product?categoryId=${activeId}&limit=12`;
+      const res = await api.get<ApiResponse<Product[]>>(url);
+      return res.data.data || [];
+    },
+  });
+
+  const activeCategory = categories.find((c) => c.id === activeId);
+
+  if (categories.length === 0) {
+    return (
+      <div className="p-10 text-center text-sm text-gray-500">
+        No categories available yet.
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col md:flex-row w-full bg-white max-h-[600px] lg:max-h-[700px]">
-      {/* Desktop Sidebar - unchanged */}
-      <aside className="hidden md:block w-[260px] border-r border-gray-100 bg-[#F8FAFC] py-2 shrink-0 overflow-y-auto scrollbar">
-        {CATEGORIES_DATA.map((cat) => (
-          <div
+    <div className="flex flex-col md:flex-row w-full bg-white min-h-[420px] max-h-[75vh]">
+      {/* Category Sidebar (horizontal scrollable chips on mobile, vertical list on desktop) */}
+      <aside className="w-full md:w-[250px] lg:w-[270px] border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/80 py-2.5 md:py-3 px-2.5 md:px-0 flex md:flex-col gap-1.5 md:gap-0 overflow-x-auto md:overflow-y-auto shrink-0">
+        <button
+          type="button"
+          onClick={() => setActiveId("all")}
+          onMouseEnter={() => setActiveId("all")}
+          className={`flex items-center gap-2.5 px-4 py-2.5 md:py-3 text-left text-sm whitespace-nowrap cursor-pointer rounded-xl md:rounded-none md:border-l-4 transition-all shrink-0 ${
+            activeId === "all"
+              ? "bg-primary text-white md:bg-primary/10 md:text-primary md:border-primary font-semibold"
+              : "text-slate-600 md:border-transparent hover:bg-white md:hover:bg-slate-100"
+          }`}
+        >
+          <LayoutGrid size={16} className="shrink-0" />
+          <span>All Categories</span>
+        </button>
+
+        {categories.map((cat) => (
+          <button
             key={cat.id}
-            onMouseEnter={() => setActiveCategory(cat.id)}
-            className={`flex items-center gap-3 px-6 py-3 cursor-pointer transition-all border-l-4 ${
-              activeCategory === cat.id
-                ? "bg-primary/10 text-primary border-primary"
-                : "text-gray-600 border-transparent hover:bg-gray-50"
+            type="button"
+            onClick={() => setActiveId(cat.id)}
+            onMouseEnter={() => setActiveId(cat.id)}
+            className={`flex items-center gap-2.5 px-4 py-2.5 md:py-3 text-left text-sm whitespace-nowrap cursor-pointer rounded-xl md:rounded-none md:border-l-4 transition-all shrink-0 ${
+              activeId === cat.id
+                ? "bg-primary text-white md:bg-primary/10 md:text-primary md:border-primary font-semibold"
+                : "text-slate-600 md:border-transparent hover:bg-white md:hover:bg-slate-100"
             }`}
           >
-            <span
-              className={
-                activeCategory === cat.id ? "text-primary" : "text-gray-400"
-              }
-            >
-              {cat.icon}
-            </span>
-            <span className="text-[13px] font-medium">{cat.label}</span>
-          </div>
+            {cat.image && (
+              <span className="relative h-6 w-6 rounded-full overflow-hidden shrink-0 hidden md:block border border-slate-200">
+                <Image src={cat.image} alt={cat.title} fill className="object-cover" />
+              </span>
+            )}
+            <span className="truncate">{cat.title}</span>
+          </button>
         ))}
       </aside>
 
-      {/* Mobile Category Selector */}
-      <div className="md:hidden border-b border-gray-200 px-4 py-3">
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="w-full flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-primary">
-              {CATEGORIES_DATA.find((c) => c.id === activeCategory)?.icon}
-            </span>
-            <span className="font-medium text-gray-700">
-              {CATEGORIES_DATA.find((c) => c.id === activeCategory)?.label}
-            </span>
+      {/* Right Panel: Large Product Grid */}
+      <main className="flex-1 p-4 sm:p-6 overflow-y-auto flex flex-col gap-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-slate-900">
+              {activeId === "all"
+                ? "Popular Wholesale Products"
+                : activeCategory?.title || "Category Products"}
+            </h3>
+            <p className="text-xs text-slate-500">
+              Showing {products.length} {products.length === 1 ? "product" : "products"}
+            </p>
           </div>
-          <ChevronRight
-            size={18}
-            className={`text-gray-400 transition-transform ${mobileMenuOpen ? "rotate-90" : ""}`}
-          />
-        </button>
-      </div>
 
-      {/* Mobile Category Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-gray-200">
-          <div className="px-4 py-2">
-            {CATEGORIES_DATA.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => handleCategorySelect(cat.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 my-1 rounded-lg transition-all ${
-                  activeCategory === cat.id
-                    ? "bg-primary/10 text-primary"
-                    : "text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                <span
-                  className={
-                    activeCategory === cat.id ? "text-primary" : "text-gray-400"
-                  }
-                >
-                  {cat.icon}
-                </span>
-                <span className="text-sm font-medium">{cat.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto max-h-[70vh] scrollbar">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeCategory}
-            initial={{ opacity: 0, x: 10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -10 }}
-            transition={{ duration: 0.2 }}
+          <Link
+            href={activeId === "all" ? "/products" : `/products?categoryId=${activeId}`}
+            onClick={onClose}
+            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:underline shrink-0"
           >
-            <section className="mb-6 md:mb-10">
-              {/* Mobile Title */}
-              <div className="md:hidden mb-4">
-                <h1 className="text-lg font-bold text-gray-800">
-                  {activeCategory === "all"
-                    ? "All Categories"
-                    : CATEGORIES_DATA.find((c) => c.id === activeCategory)
-                        ?.label}
-                </h1>
-                <p className="text-xs text-gray-500 mt-1">
-                  Showing 28 products
-                </p>
-              </div>
+            <span>View All</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
 
-              {/* Desktop Title - unchanged */}
-              <h2 className="hidden md:block text-xl font-bold text-gray-800 mb-6">
-                {activeCategory === "all"
-                  ? "Categories for you"
-                  : CATEGORIES_DATA.find((c) => c.id === activeCategory)?.label}
-              </h2>
-
-              {/* Mobile Products Grid */}
-              <div className="md:hidden grid grid-cols-3 gap-3">
-                {[...Array(8)].map((_, i) => (
-                  <div key={i} className="flex flex-col items-center">
-                    <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center p-3">
+        {isLoading ? (
+          <div className="flex-1 flex items-center justify-center py-16">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+          </div>
+        ) : products.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center py-16 text-sm text-slate-400">
+            No products in this category yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3.5 sm:gap-4">
+            {products.map((product) => {
+              const thumb = product.thumbnail || product.pictures?.[0];
+              return (
+                <Link
+                  key={product.id}
+                  href={`/product/${product.id}`}
+                  onClick={onClose}
+                  className="group flex flex-col bg-white rounded-xl border border-slate-100 hover:border-primary/40 hover:shadow-md overflow-hidden transition-all"
+                >
+                  <div className="relative aspect-square w-full bg-blue-50 overflow-hidden flex items-center justify-center">
+                    {thumb ? (
                       <Image
-                        src="/placeholder.png"
-                        alt="Product"
-                        width={120}
-                        height={120}
-                        className="object-contain mix-blend-multiply"
+                        src={thumb}
+                        alt={product.title}
+                        fill
+                        sizes="(max-width: 768px) 45vw, 180px"
+                        className="object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                    </div>
-                    <p className="mt-2 text-xs font-medium text-gray-700 text-center line-clamp-2 px-1">
-                      Product {i + 1}
-                    </p>
-                    <p className="text-xs text-gray-500">$29.99</p>
+                    ) : (
+                      <span className="text-lg font-bold text-primary/50">
+                        {product.title.charAt(0)}
+                      </span>
+                    )}
                   </div>
-                ))}
-              </div>
-
-              {/* Desktop Products Grid - unchanged */}
-              <div className="hidden md:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-                {[...Array(28)].map((_, i) => (
-                  <ProductCard key={i} />
-                ))}
-              </div>
-
-              {/* Mobile Load More Button */}
-              <div className="md:hidden mt-6 text-center">
-                <button className="px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-colors">
-                  View All Products
-                </button>
-              </div>
-            </section>
-          </motion.div>
-        </AnimatePresence>
+                  <div className="p-2.5 space-y-1">
+                    <p className="text-xs font-medium text-slate-800 line-clamp-2 leading-snug min-h-[2rem]">
+                      {product.title}
+                    </p>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-primary">
+                        {formatCurrency(product.price)}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        MOQ {product.minimalQuantity ?? 1}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </main>
     </div>
   );
 };
-
-// ProductCard - unchanged
-const ProductCard = () => (
-  <div className="flex flex-col items-center group cursor-pointer">
-    <div className="w-full bg-gray-100 p-2 rounded-lg flex items-center justify-center border border-transparent group-hover:border-blue-100 group-hover:shadow-md transition-all">
-      <Image
-        src="/placeholder.png"
-        alt="Product"
-        width={1000}
-        height={1000}
-        className="object-cover mix-blend-multiply rounded-lg"
-      />
-    </div>
-    <p className="mt-2 text-[11px] font-semibold text-gray-700 text-center">
-      Product Name
-    </p>
-  </div>
-);
 
 export default AllCategories;

@@ -1,14 +1,8 @@
 "use client";
 
 import * as React from "react";
-
 import { useEffect, useState } from "react";
-
-import Image from "next/image";
-
 import { ChevronDown, Check, Loader2 } from "lucide-react";
-
-import axios from "axios";
 import { toast } from "sonner";
 
 import {
@@ -16,15 +10,12 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-
 import {
   Command,
   CommandEmpty,
@@ -33,247 +24,171 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-
 import { Button } from "@/components/ui/button";
-
+import { getErrorMessage } from "@/lib/axios";
+import { useAuth } from "@/providers/auth-provider";
 import { useSetCountryMutation } from "./auth.mutation";
 
 interface Country {
-  name: {
-    common: string;
-  };
-  cca2: string;
-  flags: {
-    png: string;
-    svg: string;
-    alt?: string;
-  };
+  name: string;
+  code: string;
 }
+
+const FALLBACK_COUNTRIES: Country[] = [
+  { name: "United States", code: "US" },
+  { name: "Bangladesh", code: "BD" },
+  { name: "United Kingdom", code: "GB" },
+  { name: "Canada", code: "CA" },
+  { name: "Australia", code: "AU" },
+  { name: "India", code: "IN" },
+  { name: "Japan", code: "JP" },
+  { name: "Germany", code: "DE" },
+  { name: "China", code: "CN" },
+  { name: "United Arab Emirates", code: "AE" },
+];
 
 interface SetCountryModalProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  trigger?: React.ReactNode;
   email: string;
+  setupToken?: string;
   onSuccess?: () => void;
 }
 
 export function SetCountryModal({
   open,
   onOpenChange,
-  trigger,
   email,
+  setupToken,
   onSuccess,
 }: SetCountryModalProps) {
-  const [countries, setCountries] = useState<Country[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [selectedCode, setSelectedCode] = useState<string>("US");
-  const [popoverOpen, setPopoverOpen] = useState<boolean>(false);
+  const [countries, setCountries] = useState<Country[]>(FALLBACK_COUNTRIES);
+  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [selectedCode, setSelectedCode] = useState("US");
+  const [popoverOpen, setPopoverOpen] = useState(false);
 
+  const { refreshUser, setCountryPreference } = useAuth();
   const setCountryMutation = useSetCountryMutation();
 
+  // Lazy-load countries only when modal opens
   useEffect(() => {
+    if (!open || loaded) return;
+    let active = true;
     async function fetchCountries() {
       try {
         setLoading(true);
-
         const res = await fetch(
-          "https://restcountries.com/v3.1/all?fields=name,cca2,flags",
+          "https://restcountries.com/v3.1/all?fields=name,cca2",
         );
-
-        const data: Country[] = await res.json();
-
-        const sorted = data.sort((a, b) =>
-          a.name.common.localeCompare(b.name.common),
-        );
-
+        const data: Array<{ name: { common: string }; cca2: string }> =
+          await res.json();
+        if (!active) return;
+        const sorted = data
+          .map((c) => ({ name: c.name.common, code: c.cca2 }))
+          .sort((a, b) => a.name.localeCompare(b.name));
         setCountries(sorted);
-      } catch (error) {
-        console.error("Failed to load countries:", error);
-        toast.error("Failed to load countries. Please try again.");
+        setLoaded(true);
+      } catch {
+        // Keep fallback countries silently
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
-
     fetchCountries();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [open, loaded]);
 
-  const selectedCountry = countries.find(
-    (country) => country.cca2 === selectedCode,
-  ) || {
-    cca2: "US",
-    name: {
-      common: "United States",
-    },
-    flags: {
-      svg: "https://flagcdn.com/us.svg",
-      png: "https://flagcdn.com/w320/us.png",
-    },
-  };
+  const selected =
+    countries.find((c) => c.code === selectedCode) || FALLBACK_COUNTRIES[0];
 
   function handleSave() {
     setCountryMutation.mutate(
+      { email, country: selected.name, setupToken },
       {
-        email,
-        country: selectedCountry.name.common,
-      },
-      {
-        onSuccess: (data) => {
-          toast.success(data.message);
+        onSuccess: async (res) => {
+          setCountryPreference(selected.code);
+          await refreshUser();
+          toast.success(res.message || "Country saved!");
           onOpenChange?.(false);
           onSuccess?.();
         },
-
-        onError: (error) => {
-          if (axios.isAxiosError(error)) {
-            const message = error.response?.data?.message;
-
-            toast.error(
-              typeof message === "string"
-                ? message
-                : "Failed to save your country. Please try again.",
-            );
-
-            return;
-          }
-
-          toast.error("Something went wrong. Please try again.");
-        },
+        onError: (err) => toast.error(getErrorMessage(err)),
       },
     );
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
-
-      <DialogContent className="w-[94vw] sm:max-w-[540px] md:max-w-[580px] lg:max-w-[620px] rounded-2xl p-6 sm:p-8 md:p-10 bg-background border shadow-2xl">
-        <DialogHeader className="pt-1 pb-1 space-y-2 text-left">
-          <DialogTitle className="text-2xl sm:text-3xl md:text-[32px] font-bold tracking-tight text-foreground">
+      <DialogContent className="w-[94vw] sm:max-w-[520px] rounded-2xl p-6 sm:p-8 bg-background border shadow-2xl">
+        <DialogHeader className="space-y-2 text-left">
+          <DialogTitle className="text-2xl sm:text-3xl font-bold tracking-tight">
             Set Your Country
           </DialogTitle>
-
-          <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-            Please select your country to view products available in your
-            region.
+          <p className="text-sm text-muted-foreground">
+            Please select your country to view suppliers and products in your region.
           </p>
         </DialogHeader>
 
-        <div className="pt-4 pb-6 flex items-center">
+        <div className="py-5">
           <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-            <PopoverTrigger>
-              <button
-                type="button"
-                className="group flex items-center gap-3 p-1 rounded-full hover:bg-accent/50 focus:outline-none transition-colors cursor-pointer"
-                aria-label="Select country"
-              >
-                <div className="relative h-14 w-14 sm:h-16 sm:w-16 md:h-18 md:w-18 overflow-hidden rounded-full border border-border shadow-sm flex items-center justify-center bg-muted shrink-0">
-                  {loading ? (
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  ) : (
-                    <Image
-                      src={
-                        selectedCountry.flags.svg ||
-                        selectedCountry.flags.png
-                      }
-                      alt={selectedCountry.name.common}
-                      width={1000}
-                      height={1000}
-                      className="h-full w-full object-cover scale-110"
-                    />
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5 pl-1">
-                  <span className="text-lg sm:text-xl md:text-2xl font-semibold text-foreground">
-                    {selectedCountry.cca2}
-                  </span>
-
-                  <ChevronDown className="h-5 w-5 sm:h-6 sm:w-6 text-foreground/80 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                </div>
-              </button>
+            <PopoverTrigger className="flex items-center gap-3 px-4 py-3 rounded-xl border border-input hover:bg-accent/50 transition-colors cursor-pointer w-full justify-between">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
+                  {selected.code}
+                </span>
+                <span className="font-medium text-foreground">{selected.name}</span>
+              </div>
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              )}
             </PopoverTrigger>
-
-            <PopoverContent
-              align="start"
-              className="w-[300px] sm:w-[350px] p-0 rounded-xl shadow-xl border-border bg-popover"
-            >
+            <PopoverContent align="start" className="w-[320px] p-0">
               <Command>
                 <CommandInput placeholder="Search country..." />
-
-                <CommandList className="max-h-[280px]">
-                  {loading ? (
-                    <div className="flex items-center justify-center py-6 text-sm text-muted-foreground">
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Loading countries...
-                    </div>
-                  ) : (
-                    <>
-                      <CommandEmpty>No country found.</CommandEmpty>
-
-                      <CommandGroup>
-                        {countries.map((country) => (
-                          <CommandItem
-                            key={country.cca2}
-                            value={`${country.name.common} ${country.cca2}`}
-                            onSelect={() => {
-                              setSelectedCode(country.cca2);
-                              setPopoverOpen(false);
-                            }}
-                            className="flex items-center justify-between py-2 px-3 cursor-pointer"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="h-6 w-6 rounded-full overflow-hidden shrink-0 border border-border">
-                                <Image
-                                  src={
-                                    country.flags.svg || country.flags.png
-                                  }
-                                  alt={country.name.common}
-                                  width={1000}
-                                  height={1000}
-                                  className="h-full w-full object-cover"
-                                />
-                              </div>
-
-                              <span className="text-sm font-medium">
-                                {country.name.common}
-                              </span>
-
-                              <span className="text-xs text-muted-foreground uppercase">
-                                ({country.cca2})
-                              </span>
-                            </div>
-
-                            {selectedCode === country.cca2 && (
-                              <Check className="h-4 w-4 text-primary shrink-0" />
-                            )}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </>
-                  )}
+                <CommandList className="max-h-[260px]">
+                  <CommandEmpty>No country found.</CommandEmpty>
+                  <CommandGroup>
+                    {countries.map((country) => (
+                      <CommandItem
+                        key={country.code}
+                        value={`${country.name} ${country.code}`}
+                        onSelect={() => {
+                          setSelectedCode(country.code);
+                          setPopoverOpen(false);
+                        }}
+                        className="flex items-center justify-between cursor-pointer"
+                      >
+                        <span>
+                          {country.name}{" "}
+                          <span className="text-xs text-muted-foreground">
+                            ({country.code})
+                          </span>
+                        </span>
+                        {selectedCode === country.code && (
+                          <Check className="h-4 w-4 text-primary" />
+                        )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
                 </CommandList>
               </Command>
             </PopoverContent>
           </Popover>
         </div>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end">
           <Button
             type="button"
             onClick={handleSave}
-            disabled={setCountryMutation.isPending || loading}
-            className="min-w-[120px] sm:min-w-[140px] h-11 md:h-12 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm md:text-base shadow-none transition-colors cursor-pointer disabled:cursor-not-allowed"
+            disabled={setCountryMutation.isPending}
+            className="min-w-[130px] h-11 rounded-lg bg-primary text-primary-foreground cursor-pointer"
           >
-            {setCountryMutation.isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              "Save"
-            )}
+            {setCountryMutation.isPending ? "Saving..." : "Save"}
           </Button>
         </div>
       </DialogContent>

@@ -4,96 +4,109 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import "swiper/css";
 import Image from "next/image";
+import Link from "next/link";
 import React from "react";
-
-const categories = [
-  { id: 1, name: "All T-Shirt", image: "/placeholder.png" },
-  { id: 2, name: "Hoodies", image: "/placeholder.png" },
-  { id: 3, name: "Polo Shirts", image: "/placeholder.png" },
-  { id: 4, name: "Sweatshirts", image: "/placeholder.png" },
-  { id: 5, name: "Jackets", image: "/placeholder.png" },
-  { id: 6, name: "Tanks", image: "/placeholder.png" },
-  { id: 7, name: "Accessories", image: "/placeholder.png" },
-  { id: 8, name: "Sports Wear", image: "/placeholder.png" },
-  { id: 9, name: "Casual", image: "/placeholder.png" },
-  { id: 10, name: "Formal", image: "/placeholder.png" },
-  { id: 11, name: "Summer", image: "/placeholder.png" },
-  { id: 12, name: "Winter", image: "/placeholder.png" },
-];
+import { ChevronRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/axios";
+import type { ApiResponse, Category } from "@/types";
 
 const BrowseCategory = () => {
+  const { data } = useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<Category[]>>("/category?limit=14");
+      return res.data.data || [];
+    },
+  });
+
+  const categories = data || [];
+
   return (
     <div>
-      <h3 className="text-2xl font-medium mb-5">Browse by Category</h3>
-
-      {/* Desktop View */}
-      <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-5">
-        {categories.map((category) => (
-          <div
-            key={category.id}
-            className="group hover:scale-105 duration-300 transition-all text-center"
-          >
-            <div className="aspect-square h-[150px] w-full overflow-hidden rounded-lg bg-gray-100">
-              <Image
-                src={category.image}
-                alt={category.name}
-                width={1000}
-                height={1000}
-                className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-300"
-              />
-            </div>
-            <h4 className="mt-2 text-xs lg:text-sm">{category.name}</h4>
-          </div>
-        ))}
-      </div>
-
-      {/* Mobile View */}
-      <div className="md:hidden">
-        <Swiper
-          modules={[Autoplay]}
-          spaceBetween={12}
-          slidesPerView={3}
-          autoplay={{
-            delay: 3000,
-            disableOnInteraction: false,
-          }}
-          loop={true}
-          breakpoints={{
-            320: {
-              slidesPerView: 2.5,
-            },
-            375: {
-              slidesPerView: 3,
-            },
-            480: {
-              slidesPerView: 3.5,
-            },
-            640: {
-              slidesPerView: 4,
-            },
-          }}
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-xl sm:text-2xl font-semibold text-gray-900">
+          Browse by Category
+        </h3>
+        <Link
+          href="/products"
+          className="text-sm font-medium text-primary hover:underline flex items-center gap-0.5"
         >
-          {categories.map((category) => (
-            <SwiperSlide key={category.id}>
-              <div className="group hover:scale-105 duration-300 transition-all text-center">
-                {/* Square Container */}
-                <div className="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
-                  <Image
-                    src={category.image}
-                    alt={category.name}
-                    width={100}
-                    height={100}
-                    className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-300"
-                  />
-                </div>
-                <h4 className="mt-1 text-xs sm:text-sm line-clamp-1">
-                  {category.name}
-                </h4>
-              </div>
-            </SwiperSlide>
-          ))}
-        </Swiper>
+          View All <ChevronRight className="w-4 h-4" />
+        </Link>
       </div>
+
+      {categories.length === 0 ? (
+        <div className="bg-white rounded-xl p-8 text-center text-sm text-gray-500 border">
+          Categories added by admin will appear here automatically.
+        </div>
+      ) : (
+        <>
+          <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-4">
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                href={`/products?categoryId=${category.id}`}
+                className="group hover:-translate-y-0.5 duration-200 transition-all text-center"
+              >
+                <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white border border-gray-100 shadow-sm flex items-center justify-center">
+                  {category.image ? (
+                    <Image
+                      src={category.image}
+                      alt={category.title}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <span className="text-lg font-bold text-primary/60">
+                      {category.title.charAt(0)}
+                    </span>
+                  )}
+                </div>
+                <h4 className="mt-2 text-xs lg:text-sm font-medium text-gray-800 line-clamp-1">
+                  {category.title}
+                </h4>
+              </Link>
+            ))}
+          </div>
+
+          <div className="md:hidden">
+            <Swiper
+              modules={[Autoplay]}
+              spaceBetween={12}
+              slidesPerView={2.8}
+              autoplay={{ delay: 3000, disableOnInteraction: false }}
+            >
+              {categories.map((category) => (
+                <SwiperSlide key={category.id}>
+                  <Link
+                    href={`/products?categoryId=${category.id}`}
+                    className="block text-center"
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white border border-gray-100 flex items-center justify-center">
+                      {category.image ? (
+                        <Image
+                          src={category.image}
+                          alt={category.title}
+                          fill
+                          className="object-cover"
+                        />
+                      ) : (
+                        <span className="text-base font-bold text-primary/60">
+                          {category.title.charAt(0)}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="mt-1.5 text-xs font-medium line-clamp-1">
+                      {category.title}
+                    </h4>
+                  </Link>
+                </SwiperSlide>
+              ))}
+            </Swiper>
+          </div>
+        </>
+      )}
     </div>
   );
 };

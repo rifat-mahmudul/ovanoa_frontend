@@ -1,50 +1,44 @@
+"use client";
+
 import Image from "next/image";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/axios";
+import type { ApiResponse, BannerData } from "@/types";
+
+function BannerSlot({ src, alt, priority }: { src?: string; alt: string; priority?: boolean }) {
+  if (!src) {
+    return (
+      <div className="w-full h-full rounded-xl bg-gradient-to-br from-blue-100 to-sky-50 animate-pulse" />
+    );
+  }
+  return (
+    <div className="relative w-full h-full overflow-hidden rounded-xl bg-gray-100">
+      <Image src={src} alt={alt} fill className="object-cover" priority={priority} />
+    </div>
+  );
+}
 
 const BannerAds = () => {
+  const { data } = useQuery({
+    queryKey: ["banners"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<BannerData>>("/banners");
+      return res.data.data;
+    },
+  });
+
   return (
-    // Grid: 1 column on mobile, 2 columns on medium screens+
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:h-[500px]">
-      {/* Main Large Image - Shorter on mobile (200px) */}
-      <div className="w-full h-[200px] md:h-full relative">
-        <Image
-          src="/01.png"
-          alt="Banner 1"
-          fill
-          className="object-cover rounded-xl"
-        />
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:h-[480px]">
+      <div className="w-full h-[220px] md:h-full">
+        <BannerSlot src={data?.topLeftBanners?.[0]} alt="Featured Banner" priority />
       </div>
 
-      {/* Right Side Grid - Also shorter on mobile to match */}
-      <div className="grid grid-cols-2 gap-4 h-[200px] md:h-full">
-        {/* Left Column (Stacked images) */}
+      <div className="grid grid-cols-2 gap-4 h-[220px] md:h-full">
         <div className="grid grid-rows-2 gap-4">
-          <div className="relative w-full h-full">
-            <Image
-              src="/02.png"
-              alt="Banner 2"
-              fill
-              className="object-cover rounded-xl"
-            />
-          </div>
-          <div className="relative w-full h-full">
-            <Image
-              src="/03.png"
-              alt="Banner 3"
-              fill
-              className="object-cover rounded-xl"
-            />
-          </div>
+          <BannerSlot src={data?.topMiddleUpBanners?.[0]} alt="Promo Banner Top" />
+          <BannerSlot src={data?.topMiddleDownBanners?.[0]} alt="Promo Banner Bottom" />
         </div>
-
-        {/* Right Column (Single tall image) */}
-        <div className="relative w-full h-full">
-          <Image
-            src="/04.png"
-            alt="Banner 4"
-            fill
-            className="object-cover rounded-xl"
-          />
-        </div>
+        <BannerSlot src={data?.topRightBanners?.[0]} alt="Side Banner" />
       </div>
     </div>
   );

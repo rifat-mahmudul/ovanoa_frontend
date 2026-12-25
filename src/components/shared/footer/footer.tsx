@@ -5,94 +5,105 @@ import Image from "next/image";
 
 const Footer = () => {
   return (
-    <footer className="bg-[#0a4275] bg-gradient-to-t from-[#0a4275] via-[#0a4275] to-[#1a5fa3] text-white py-12 mt-16">
+    <footer className="bg-gradient-to-t from-[#0a4275] via-[#0d4d88] to-[#1a5fa3] text-white py-12 mt-16">
       <div className="container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-        {/* Brand & Social Section */}
         <div className="flex flex-col space-y-5">
-          <div>
-            <Link href={`/`}>
-              <div>
-                <Image
-                  src={`/logo.png`}
-                  alt="logo.png"
-                  width={1000}
-                  height={1000}
-                  className="w-[110px] sm:w-[140px] h-auto lg:w-[184px]"
-                />
-              </div>
-            </Link>
-          </div>
+          <Link href="/">
+            <Image
+              src="/logo.png"
+              alt="Ovanoa"
+              width={184}
+              height={48}
+              className="w-[140px] lg:w-[170px] h-auto brightness-0 invert"
+            />
+          </Link>
 
           <p className="text-sm text-blue-100/80 max-w-xs leading-relaxed">
-            Lorem ipsum is a dummy or placeholder text commonly used in graphic
-            design.
+            Find trusted suppliers, check bulk pricing, and talk directly with
+            sellers in one place.
           </p>
 
           <div className="flex space-x-5 pt-2">
-            <FaFacebookF className="w-5 h-5 cursor-pointer hover:text-blue-400 transition-colors" />
-            <FaInstagram className="w-5 h-5 cursor-pointer hover:text-blue-400 transition-colors" />
-            <FaTwitter className="w-5 h-5 cursor-pointer hover:text-blue-400 transition-colors" />
+            <FaFacebookF className="w-4 h-4 cursor-pointer hover:text-blue-300 transition-colors" />
+            <FaInstagram className="w-4 h-4 cursor-pointer hover:text-blue-300 transition-colors" />
+            <FaTwitter className="w-4 h-4 cursor-pointer hover:text-blue-300 transition-colors" />
           </div>
         </div>
 
-        {/* Quick Links */}
         <div className="flex flex-col">
-          <h3 className="text-lg font-semibold mb-6">Quick Links</h3>
-          <ul className="space-y-3 text-sm text-blue-100/70">
-            <li className="hover:text-white cursor-pointer transition-colors">
-              About Us
+          <h3 className="text-base font-semibold mb-5">Quick Links</h3>
+          <ul className="space-y-3 text-sm text-blue-100/80">
+            <li>
+              <Link href="/products" className="hover:text-white transition-colors">
+                Browse Products
+              </Link>
             </li>
-            <li className="hover:text-white cursor-pointer transition-colors">
-              Mission
+            <li>
+              <Link
+                href="/products?bestDeals=true"
+                className="hover:text-white transition-colors"
+              >
+                Today&apos;s Best Deals
+              </Link>
             </li>
-            <li className="hover:text-white cursor-pointer transition-colors">
-              Become a Seller
+            <li>
+              <Link
+                href="/profile?becomeSeller=1"
+                className="hover:text-white transition-colors"
+              >
+                Become a Seller
+              </Link>
             </li>
-            <li className="hover:text-white cursor-pointer transition-colors">
-              Favorite Products
+            <li>
+              <Link href="/wishlist" className="hover:text-white transition-colors">
+                Favorite Products
+              </Link>
             </li>
           </ul>
         </div>
 
-        {/* Customer Service */}
         <div className="flex flex-col">
-          <h3 className="text-lg font-semibold mb-6">Customer Service</h3>
-          <ul className="space-y-3 text-sm text-blue-100/70">
-            <li className="hover:text-white cursor-pointer transition-colors">
-              FAQs
+          <h3 className="text-base font-semibold mb-5">Customer Service</h3>
+          <ul className="space-y-3 text-sm text-blue-100/80">
+            <li>
+              <Link href="/contact" className="hover:text-white transition-colors">
+                Contact Us
+              </Link>
             </li>
-            <li className="hover:text-white cursor-pointer transition-colors">
-              Contact Us
+            <li>
+              <Link
+                href="/privacy-policy"
+                className="hover:text-white transition-colors"
+              >
+                Privacy Policy
+              </Link>
             </li>
-            <li className="hover:text-white cursor-pointer transition-colors">
-              Privacy Policy
-            </li>
-            <li className="hover:text-white cursor-pointer transition-colors">
-              Terms & Conditions
+            <li>
+              <Link href="/seller" className="hover:text-white transition-colors">
+                Seller Portal
+              </Link>
             </li>
           </ul>
         </div>
 
-        {/* Contact Us */}
         <div className="flex flex-col">
-          <h3 className="text-lg font-semibold mb-6">Contact Us</h3>
-          <div className="space-y-3 text-sm text-blue-100/70">
-            <p>123 Organic Way</p>
-            <p>Farmville, CA 90210</p>
+          <h3 className="text-base font-semibold mb-5">Contact Us</h3>
+          <div className="space-y-3 text-sm text-blue-100/80">
+            <p>100 Commerce Blvd, Suite 400</p>
+            <p>Wilmington, DE 19801</p>
             <p className="pt-2">
-              Email: <span className="text-blue-100">info@tablefresh.com</span>
+              Email: <span className="text-white">support@ovanoa.com</span>
             </p>
             <p>
-              Phone: <span className="text-blue-100">(000) 123-0000</span>
+              Phone: <span className="text-white">+1 (800) 555-0199</span>
             </p>
           </div>
         </div>
       </div>
 
-      {/* Footer Bottom */}
-      <div className="container mt-12 pt-8 border-t border-white/50 text-center">
+      <div className="container mt-10 pt-6 border-t border-white/20 text-center">
         <p className="text-xs text-white/80">
-          © 2025 ImexFlow. All rights reserved.
+          © {new Date().getFullYear()} Ovanoa. All rights reserved.
         </p>
       </div>
     </footer>
